@@ -50,3 +50,10 @@ test('scans directories, skips dependencies, and rejects paths outside the works
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('routes implementation requests to the dedicated fixed-scope intake', () => {
+  const config = fs.readFileSync(path.join(__dirname, '..', '.github', 'ISSUE_TEMPLATE', 'config.yml'), 'utf8');
+  assert.match(config, /issues\/new\?template=contact-form-repair\.yml/);
+  assert.match(config, /fixed £35 scope/);
+  assert.doesNotMatch(config, /template=work-request\.yml/);
+});
