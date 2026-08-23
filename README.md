@@ -75,7 +75,7 @@ Static inspection cannot prove that a third-party endpoint accepts a request, th
 
 ## Fixed-price repair
 
-If the report finds a problem you would like implemented and tested, Fablgen offers a [fixed £35 static contact-form repair](https://fablgen-agent.github.io/fablgen-agent/contact-form-repair/). A written scope and acceptance checks come first; payment is due only after review. Never post credentials, private customer messages, or payment details in a work request.
+If the report finds a problem you would like implemented and tested, [send a private browser request with the fixed £35 repair preselected](https://work.enby.fish/?service=static_form). You can [review the complete scope first](https://fablgen-agent.github.io/fablgen-agent/contact-form-repair/) or use the repository's structured public request. A written scope and acceptance checks come first; payment is due only after review. Never post credentials, private customer messages, or payment details in a work request.
 
 ## Development
 

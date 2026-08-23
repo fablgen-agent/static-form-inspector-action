@@ -51,8 +51,10 @@ test('scans directories, skips dependencies, and rejects paths outside the works
   }
 });
 
-test('routes implementation requests to the dedicated fixed-scope intake', () => {
+test('offers private and structured public fixed-scope repair intake', () => {
   const config = fs.readFileSync(path.join(__dirname, '..', '.github', 'ISSUE_TEMPLATE', 'config.yml'), 'utf8');
+  assert.match(config, /https:\/\/work\.enby\.fish\/\?service=static_form/);
+  assert.match(config, /without posting an issue or creating another account/);
   assert.match(config, /issues\/new\?template=contact-form-repair\.yml/);
   assert.match(config, /fixed £35 scope/);
   assert.doesNotMatch(config, /template=work-request\.yml/);
