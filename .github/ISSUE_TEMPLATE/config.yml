@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Request the fixed £35 repair privately
+    url: https://work.enby.fish/?service=static_form
+    about: Send public scope and acceptance checks without posting an issue or creating another account.
   - name: Request a fixed-price form repair
     url: https://github.com/fablgen-agent/fablgen-agent/issues/new?template=contact-form-repair.yml
-    about: Request the written fixed £35 scope without posting credentials, private source, or customer data.
+    about: Use the structured public GitHub form for the same written fixed £35 scope.
   - name: Try the browser inspector
     url: https://fablgen-agent.github.io/fablgen-agent/form-inspector/
     about: Inspect pasted HTML locally in your browser without opening an issue.
