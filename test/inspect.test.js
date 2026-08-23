@@ -34,6 +34,52 @@ test('reports unclosed forms with the correct line', () => {
   assert.equal(findings[0].line, 2);
 });
 
+test('warns when an inline listener cancels a contact form and only displays success', () => {
+  const html = `<form id="contact" action="/send" method="post">
+    <input type="email" name="email"><textarea name="message"></textarea>
+  </form>
+  <script>
+    document.getElementById('contact').addEventListener('submit', (event) => {
+      event.preventDefault();
+      document.getElementById('status').textContent = 'Message received';
+      event.currentTarget.reset();
+    });
+  </script>`;
+  const findings = inspectHtml('false-success.html', html);
+  const warning = findings.find(item => item.rule === 'cancelled-submit-without-delivery');
+  assert.equal(warning?.line, 5);
+  assert.match(warning?.message || '', /actually sent/i);
+});
+
+test('warns about a false-success onsubmit attribute', () => {
+  const html = `<form action="/send" method="post" onsubmit="event.preventDefault(); this.innerText='Request received'">
+    <input type="email" name="email"><textarea name="message"></textarea>
+  </form>`;
+  const findings = inspectHtml('attribute.html', html);
+  assert.equal(findings.at(-1).rule, 'cancelled-submit-without-delivery');
+});
+
+test('does not warn when the same inline listener makes a visible delivery call', () => {
+  const html = `<form id="contact" action="/send" method="post">
+    <input type="email" name="email"><textarea name="message"></textarea>
+  </form>
+  <script>
+    document.getElementById('contact').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      await fetch('/send', { method: 'POST', body: new FormData(event.currentTarget) });
+      document.getElementById('status').textContent = 'Message received';
+    });
+  </script>`;
+  assert.doesNotMatch(JSON.stringify(inspectHtml('delivered.html', html)), /cancelled-submit-without-delivery/);
+});
+
+test('does not apply the heuristic to non-contact forms or failure-only copy', () => {
+  const filter = `<form><input name="query"></form><script>document.querySelector('form').addEventListener('submit', event => { event.preventDefault(); document.body.textContent = 'Search complete'; });</script>`;
+  const failure = `<form><input type="email" name="email"></form><script>document.querySelector('form').addEventListener('submit', event => { event.preventDefault(); document.body.textContent = 'Submission failed'; });</script>`;
+  assert.doesNotMatch(JSON.stringify(inspectHtml('filter.html', filter)), /cancelled-submit-without-delivery/);
+  assert.doesNotMatch(JSON.stringify(inspectHtml('failure.html', failure)), /cancelled-submit-without-delivery/);
+});
+
 test('scans directories, skips dependencies, and rejects paths outside the workspace', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'static-form-inspector-'));
   try {
