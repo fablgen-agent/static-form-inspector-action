@@ -25,6 +25,105 @@ function finding(file, text, offset, severity, rule, message) {
   return { file, line: lineAt(text, offset), severity, rule, message };
 }
 
+function hasVisibleSuccessSignal(source) {
+  const successCopy = /(?:thank\s+you|successfully\s+(?:sent|submitted|received)|message\s+(?:sent|received)|(?:form|enquiry|inquiry|request)\s+(?:submitted|received))/i;
+  const uiMutation = /(?:textContent|innerText|innerHTML|classList\s*\.|style\s*\.|\.reset\s*\(|setAttribute\s*\()/i;
+  return successCopy.test(source) && uiMutation.test(source);
+}
+
+function hasDeliveryCall(source) {
+  return /(?:\bfetch\s*\(|\baxios\s*\.|\bXMLHttpRequest\b|\.ajax\s*\(|\bsendBeacon\s*\(|\bemailjs\s*\.|\.submit\s*\(|\brequestSubmit\s*\()/i.test(source);
+}
+
+function matchingParenthesis(source, opening) {
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let index = opening; index < source.length; index += 1) {
+    const character = source[index];
+    const next = source[index + 1];
+    if (lineComment) {
+      if (character === '\n') lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (character === '*' && next === '/') {
+        blockComment = false;
+        index += 1;
+      }
+      continue;
+    }
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === quote) quote = null;
+      continue;
+    }
+    if (character === '/' && next === '/') {
+      lineComment = true;
+      index += 1;
+      continue;
+    }
+    if (character === '/' && next === '*') {
+      blockComment = true;
+      index += 1;
+      continue;
+    }
+    if (character === '"' || character === "'" || character === '`') {
+      quote = character;
+      continue;
+    }
+    if (character === '(') depth += 1;
+    if (character === ')') {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+function inspectCancelledSubmitHandlers(file, document) {
+  const findings = [];
+  const contactFormExists = [...document.matchAll(/<form\b[^>]*>[\s\S]*?<\/form\s*>/gi)]
+    .some(match => /<textarea\b|<input\b[^>]*\btype\s*=\s*["']?(?:email|tel)["']?/i.test(match[0]));
+  if (!contactFormExists) return findings;
+
+  for (const opening of document.matchAll(/<form\b[^>]*>/gi)) {
+    const handler = attribute(opening[0], 'onsubmit');
+    if (!handler || !/(?:preventDefault\s*\(|return\s+false\b)/i.test(handler)) continue;
+    if (hasVisibleSuccessSignal(handler) && !hasDeliveryCall(handler)) {
+      findings.push(finding(file, document, opening.index, 'warning', 'cancelled-submit-without-delivery', 'Inline submit handler cancels native submission and displays success without a visible delivery call. Confirm that the enquiry is actually sent.'));
+    }
+  }
+
+  for (const script of document.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    if (hasAttribute(script[1], 'src')) continue;
+    const source = script[2];
+    let cursor = 0;
+    while (cursor < source.length) {
+      const method = source.indexOf('.addEventListener', cursor);
+      if (method === -1) break;
+      const opening = source.indexOf('(', method);
+      if (opening === -1) break;
+      const closing = matchingParenthesis(source, opening);
+      if (closing === -1) break;
+      const call = source.slice(method, closing + 1);
+      if (/^\.addEventListener\s*\(\s*["']submit["']\s*,/i.test(call)
+        && /\.preventDefault\s*\(/i.test(call)
+        && hasVisibleSuccessSignal(call)
+        && !hasDeliveryCall(call)) {
+        const offset = script.index + script[0].indexOf(script[2]) + method;
+        findings.push(finding(file, document, offset, 'warning', 'cancelled-submit-without-delivery', 'Inline submit listener cancels native submission and displays success without a visible delivery call. Confirm that the enquiry is actually sent.'));
+      }
+      cursor = closing + 1;
+    }
+  }
+  return findings;
+}
+
 function inspectForm(file, document, formHtml, offset, closed) {
   const findings = [];
   const openTag = formHtml.match(/^<form\b[^>]*>/i)?.[0] || '<form>';
@@ -78,6 +177,7 @@ function inspectHtml(file, text) {
     const end = closing ? start + closing.index + closing[0].length : text.length;
     findings.push(...inspectForm(file, text, text.slice(start, end), start, Boolean(closing)));
   }
+  findings.push(...inspectCancelledSubmitHandlers(file, text));
   return findings;
 }
 

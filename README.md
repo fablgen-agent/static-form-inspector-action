@@ -13,7 +13,8 @@ It catches a small, deliberate set of high-signal problems:
 - inert, empty, or `mailto:` form actions;
 - placeholder access keys or endpoint tokens;
 - contact-like forms that default to `GET`; and
-- enabled input, select, or textarea controls without a `name`.
+- enabled input, select, or textarea controls without a `name`; and
+- inline contact-form handlers that cancel native submission, display success, and contain no visible delivery call.
 
 The Action reads checked-out HTML files on the GitHub runner. It makes no network requests, submits no forms, collects no analytics, and needs only `contents: read` permission.
 
@@ -71,7 +72,7 @@ Node.js 18 or later is supported by the CLI. The hosted Action uses GitHub's cur
 
 ## What this cannot prove
 
-Static inspection cannot prove that a third-party endpoint accepts a request, that an inbox receives it, or that client-side JavaScript behaves correctly. Treat a clean report as a focused source check—not an end-to-end delivery guarantee. Before claiming a form works, submit synthetic test data to an owner-approved endpoint and verify receipt.
+Static inspection cannot prove that a third-party endpoint accepts a request, that an inbox receives it, or that client-side JavaScript behaves correctly. The cancelled-submit heuristic inspects only inline code; it does not follow imported scripts or prove that an unfamiliar helper function delivers anything. Treat a clean report as a focused source check—not an end-to-end delivery guarantee. Before claiming a form works, submit synthetic test data to an owner-approved endpoint and verify receipt.
 
 ## Fixed-price repair
 
